@@ -1,0 +1,36 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "inkguard-cmyk"
+version = "1.0.0"
+description = "Open-source prepress desktop app & CLI for fixing 4-color black (K100) and reducing CMYK Total Ink Coverage (TAC <= 300%)."
+readme = "README.md"
+license = {text = "MIT"}
+requires-python = ">=3.10"
+authors = [
+    {name = "InkGuard-CMYK Contributors"}
+]
+keywords = ["cmyk", "prepress", "printing", "k100", "tac", "tic", "gcr", "pdf", "desktop"]
+dependencies = [
+    "PySide6>=6.6.0",
+    "Pillow>=10.0.0",
+    "numpy>=1.26.0",
+    "pikepdf>=8.0.0",
+    "psd-tools>=1.9.30",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0.0"]
+
+[project.scripts]
+inkguard = "inkguard.cli:main"
+inkguard-gui = "inkguard.gui:main"
+
+[tool.setuptools.packages.find]
+include = ["inkguard*"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
