@@ -1,5 +1,5 @@
 #!/bin/bash
-# Build a lightweight native macOS .app bundle pointing to this project's .venv
+# Build a native macOS .app bundle with a compiled Mach-O launcher pointing to this project's .venv
 set -e
 DIR="$(cd "$(dirname "$0")" && pwd)"
 APP_NAME="InkGuard-CMYK.app"
@@ -33,12 +33,37 @@ cat > "$APP_DIR/Contents/Info.plist" << 'PLIST'
 </plist>
 PLIST
 
-cat > "$APP_DIR/Contents/MacOS/InkGuard-CMYK" << LAUNCHER
+if command -v clang >/dev/null 2>&1; then
+    TMP_C="$(mktemp /tmp/inkguard_launcher_XXXXXX.c)"
+    cat > "$TMP_C" << EOF
+#include <stdlib.h>
+#include <unistd.h>
+
+int main(int argc, char *argv[]) {
+    setenv("PATH", "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin", 1);
+    if (chdir("$DIR") != 0) return 1;
+    char *args[argc + 4];
+    args[0] = "$DIR/.venv/bin/python";
+    args[1] = "-m";
+    args[2] = "inkguard.gui";
+    for (int i = 1; i < argc; i++) {
+        args[2 + i] = argv[i];
+    }
+    args[2 + argc] = NULL;
+    execv(args[0], args);
+    return 1;
+}
+EOF
+    clang -O2 -o "$APP_DIR/Contents/MacOS/InkGuard-CMYK" "$TMP_C"
+    rm -f "$TMP_C"
+else
+    cat > "$APP_DIR/Contents/MacOS/InkGuard-CMYK" << LAUNCHER
 #!/bin/bash
 export PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:\$PATH"
 cd "$DIR"
 exec "$DIR/.venv/bin/python" -m inkguard.gui "\$@"
 LAUNCHER
+    chmod +x "$APP_DIR/Contents/MacOS/InkGuard-CMYK"
+fi
 
-chmod +x "$APP_DIR/Contents/MacOS/InkGuard-CMYK"
-echo "Created macOS App Bundle: $APP_DIR"
+echo "Created native macOS App Bundle: $APP_DIR"
